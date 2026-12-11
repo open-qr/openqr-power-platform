@@ -1,0 +1,1301 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "OpenQR UK",
+    "description": "OpenQR UK is a free, open source QR code generator from openqr.uk. Render QR code images as PNG or SVG, save static codes for links, wifi, contacts and more, create dynamic codes whose destination you can change after printing, and read scan analytics for each code.",
+    "version": "1.0",
+    "contact": {
+      "name": "OpenQR",
+      "url": "https://openqr.uk/api",
+      "email": "accounts@openqr.uk"
+    }
+  },
+  "host": "openqr.uk",
+  "basePath": "/v1",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/me": {
+      "get": {
+        "operationId": "GetAccount",
+        "summary": "Get account details",
+        "description": "Returns the account that owns the API key, with its plan, limits, usage and features. Use it to check a connection or read plan limits.",
+        "x-ms-visibility": "advanced",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "schema": {
+              "$ref": "#/definitions/Account"
+            }
+          }
+        }
+      }
+    },
+    "/qr": {
+      "get": {
+        "operationId": "GenerateQrCode",
+        "summary": "Generate a QR code image",
+        "description": "Renders any text or URL as a QR code image in PNG or SVG format. The image is returned as file content that can be saved, attached to an email or uploaded.",
+        "x-ms-visibility": "important",
+        "produces": [
+          "image/png",
+          "image/svg+xml"
+        ],
+        "parameters": [
+          {
+            "name": "data",
+            "in": "query",
+            "required": true,
+            "type": "string",
+            "maxLength": 2000,
+            "x-ms-summary": "Data",
+            "x-ms-visibility": "important",
+            "description": "The text or URL to encode, up to 2000 characters."
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "type": "string",
+            "enum": [
+              "png",
+              "svg"
+            ],
+            "default": "png",
+            "x-ms-summary": "Format",
+            "x-ms-visibility": "important",
+            "description": "The image format: png or svg."
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "minimum": 96,
+            "maximum": 2048,
+            "default": 512,
+            "x-ms-summary": "Size (Pixels)",
+            "x-ms-visibility": "advanced",
+            "description": "The image size in pixels, from 96 to 2048. The default is 512."
+          },
+          {
+            "name": "margin",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 16,
+            "default": 4,
+            "x-ms-summary": "Margin (Modules)",
+            "x-ms-visibility": "advanced",
+            "description": "The quiet zone around the code in modules, from 0 to 16. The default is 4."
+          },
+          {
+            "name": "dark",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Foreground Colour (Hex)",
+            "x-ms-visibility": "advanced",
+            "description": "The foreground colour as a hex code without the hash, for example 232E3A."
+          },
+          {
+            "name": "light",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Background Colour (Hex)",
+            "x-ms-visibility": "advanced",
+            "description": "The background colour as a hex code without the hash, for example FFFFFF."
+          },
+          {
+            "name": "theme",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Theme",
+            "x-ms-visibility": "advanced",
+            "description": "A saved theme id or name. It applies the theme's colours and margin. Explicit colours and margin override it."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The QR code image.",
+            "schema": {
+              "type": "string",
+              "format": "binary",
+              "x-ms-summary": "QR Code Image",
+              "description": "The rendered QR code image."
+            }
+          }
+        }
+      }
+    },
+    "/codes": {
+      "post": {
+        "operationId": "CreateStaticCode",
+        "summary": "Create a static QR code",
+        "description": "Builds a QR payload from structured fields and saves it as a static code. Static codes encode their content directly, have no short link, record no scans and cannot be edited later.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "x-ms-summary": "Idempotency Key",
+            "x-ms-visibility": "advanced",
+            "description": "Optional key between 8 and 128 characters that makes a retried create safe. A retry with the same key within 24 hours returns the first response instead of creating a second code."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "description": "The static code to create.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "type",
+                "fields"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "url",
+                    "text",
+                    "email",
+                    "phone",
+                    "sms",
+                    "whatsapp",
+                    "wifi",
+                    "geo",
+                    "vcard"
+                  ],
+                  "x-ms-summary": "Type",
+                  "x-ms-visibility": "important",
+                  "description": "The payload type."
+                },
+                "fields": {
+                  "type": "object",
+                  "x-ms-summary": "Fields",
+                  "description": "The values for the chosen type. Fill only the fields that belong to that type.",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "x-ms-summary": "URL",
+                      "description": "For type url: the link to encode."
+                    },
+                    "text": {
+                      "type": "string",
+                      "x-ms-summary": "Text",
+                      "description": "For type text: the text to encode."
+                    },
+                    "email": {
+                      "type": "string",
+                      "x-ms-summary": "Email Address",
+                      "description": "For type email: the recipient address. For type vcard: a legacy alias of Personal Email."
+                    },
+                    "subject": {
+                      "type": "string",
+                      "x-ms-summary": "Email Subject",
+                      "description": "For type email: an optional subject line."
+                    },
+                    "body": {
+                      "type": "string",
+                      "x-ms-summary": "Email Body",
+                      "description": "For type email: an optional message body."
+                    },
+                    "phone": {
+                      "type": "string",
+                      "x-ms-summary": "Phone Number",
+                      "description": "For types phone, sms and whatsapp: the number. For whatsapp use the country code and digits only."
+                    },
+                    "message": {
+                      "type": "string",
+                      "x-ms-summary": "Message",
+                      "description": "For types sms and whatsapp: an optional prefilled message."
+                    },
+                    "ssid": {
+                      "type": "string",
+                      "x-ms-summary": "Wifi Network Name",
+                      "description": "For type wifi: the network name (SSID)."
+                    },
+                    "password": {
+                      "type": "string",
+                      "x-ms-summary": "Wifi Password",
+                      "description": "For type wifi: the network password. Leave empty for an open network."
+                    },
+                    "encryption": {
+                      "type": "string",
+                      "x-ms-summary": "Wifi Encryption",
+                      "description": "For type wifi: WPA, WEP or nopass.",
+                      "enum": [
+                        "WPA",
+                        "WEP",
+                        "nopass"
+                      ]
+                    },
+                    "hidden": {
+                      "type": "boolean",
+                      "x-ms-summary": "Wifi Hidden",
+                      "description": "For type wifi: true when the network does not broadcast its name."
+                    },
+                    "lat": {
+                      "type": "number",
+                      "x-ms-summary": "Latitude",
+                      "description": "For type geo: the latitude in decimal degrees."
+                    },
+                    "lng": {
+                      "type": "number",
+                      "x-ms-summary": "Longitude",
+                      "description": "For type geo: the longitude in decimal degrees."
+                    },
+                    "firstName": {
+                      "type": "string",
+                      "x-ms-summary": "First Name",
+                      "description": "For type vcard: the contact's first name."
+                    },
+                    "lastName": {
+                      "type": "string",
+                      "x-ms-summary": "Last Name",
+                      "description": "For type vcard: the contact's last name."
+                    },
+                    "mobilePhone": {
+                      "type": "string",
+                      "x-ms-summary": "Mobile Phone",
+                      "description": "For type vcard: the mobile number."
+                    },
+                    "generalPhone": {
+                      "type": "string",
+                      "x-ms-summary": "Other Phone",
+                      "description": "For type vcard: another phone number."
+                    },
+                    "personalEmail": {
+                      "type": "string",
+                      "x-ms-summary": "Personal Email",
+                      "description": "For type vcard: a personal email address."
+                    },
+                    "generalEmail": {
+                      "type": "string",
+                      "x-ms-summary": "Work Email",
+                      "description": "For type vcard: another email address."
+                    },
+                    "organization": {
+                      "type": "string",
+                      "x-ms-summary": "Organization",
+                      "description": "For type vcard: the company or organization."
+                    },
+                    "title": {
+                      "type": "string",
+                      "x-ms-summary": "Job Title",
+                      "description": "For type vcard: the job title."
+                    },
+                    "website": {
+                      "type": "string",
+                      "x-ms-summary": "Website",
+                      "description": "For type vcard: a website URL."
+                    },
+                    "street": {
+                      "type": "string",
+                      "x-ms-summary": "Street",
+                      "description": "For type vcard: the street address."
+                    },
+                    "city": {
+                      "type": "string",
+                      "x-ms-summary": "City",
+                      "description": "For type vcard: the city."
+                    },
+                    "postalCode": {
+                      "type": "string",
+                      "x-ms-summary": "Postal Code",
+                      "description": "For type vcard: the postal code."
+                    },
+                    "country": {
+                      "type": "string",
+                      "x-ms-summary": "Country",
+                      "description": "For type vcard: the country."
+                    }
+                  }
+                },
+                "label": {
+                  "type": "string",
+                  "x-ms-summary": "Label",
+                  "description": "An optional label shown in the dashboard."
+                },
+                "theme": {
+                  "type": "string",
+                  "x-ms-summary": "Theme",
+                  "x-ms-visibility": "advanced",
+                  "description": "A saved theme id or name to style the code with."
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "schema": {
+              "$ref": "#/definitions/StaticCode"
+            }
+          }
+        }
+      }
+    },
+    "/dynamic": {
+      "get": {
+        "operationId": "ListDynamicCodes",
+        "summary": "List dynamic QR codes",
+        "description": "Lists the dynamic QR codes you own, newest first, with optional search and paging.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Search",
+            "x-ms-visibility": "important",
+            "description": "A case-insensitive match on label, slug and destination."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 200,
+            "x-ms-summary": "Limit",
+            "x-ms-visibility": "advanced",
+            "description": "The number of codes per page, from 1 to 500. The default is 200."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Cursor",
+            "x-ms-visibility": "advanced",
+            "description": "The Next Cursor value from a previous page. Leave empty for the first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your dynamic codes.",
+            "schema": {
+              "$ref": "#/definitions/DynamicCodeList"
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "CreateDynamicCode",
+        "summary": "Create a dynamic QR code",
+        "description": "Creates an editable short link on oqr.to that redirects to the destination. Encode the returned short URL in the QR image you print, then change the destination later without reprinting.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "x-ms-summary": "Idempotency Key",
+            "x-ms-visibility": "advanced",
+            "description": "Optional key between 8 and 128 characters that makes a retried create safe. A retry with the same key within 24 hours returns the first response instead of creating a second code."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "description": "The dynamic code to create.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "destination"
+              ],
+              "properties": {
+                "destination": {
+                  "type": "string",
+                  "x-ms-summary": "Destination",
+                  "x-ms-visibility": "important",
+                  "description": "The public http or https URL the code redirects to."
+                },
+                "label": {
+                  "type": "string",
+                  "x-ms-summary": "Label",
+                  "description": "An optional label shown in the dashboard."
+                },
+                "theme": {
+                  "type": "string",
+                  "x-ms-summary": "Theme",
+                  "x-ms-visibility": "advanced",
+                  "description": "A saved theme id or name to style the code with."
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "schema": {
+              "$ref": "#/definitions/DynamicCode"
+            }
+          }
+        }
+      }
+    },
+    "/dynamic/bulk": {
+      "post": {
+        "operationId": "BulkCreateDynamicCodes",
+        "summary": "Create up to 200 dynamic QR codes",
+        "description": "Creates many dynamic QR codes in one request. Each code counts against the creation limit of 300 codes per hour, and a request larger than the remaining budget is rejected without creating anything.",
+        "x-ms-visibility": "advanced",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "x-ms-summary": "Idempotency Key",
+            "x-ms-visibility": "advanced",
+            "description": "Optional key between 8 and 128 characters that makes a retried create safe. A retry with the same key within 24 hours returns the first response instead of creating a second code."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "description": "The codes to create.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "codes"
+              ],
+              "properties": {
+                "codes": {
+                  "type": "array",
+                  "maxItems": 200,
+                  "x-ms-summary": "Codes",
+                  "x-ms-visibility": "important",
+                  "description": "The codes to create, up to 200.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "destination"
+                    ],
+                    "properties": {
+                      "destination": {
+                        "type": "string",
+                        "x-ms-summary": "Destination",
+                        "description": "The public http or https URL the code redirects to."
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-ms-summary": "Label",
+                        "description": "An optional label shown in the dashboard."
+                      }
+                    }
+                  }
+                },
+                "theme": {
+                  "type": "string",
+                  "x-ms-summary": "Theme",
+                  "x-ms-visibility": "advanced",
+                  "description": "A saved theme id or name applied to every code created."
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "schema": {
+              "$ref": "#/definitions/BulkCreated"
+            }
+          }
+        }
+      }
+    },
+    "/dynamic/{id}": {
+      "get": {
+        "operationId": "GetDynamicCode",
+        "summary": "Get a dynamic QR code",
+        "description": "Returns one code you own by id, with its destination, short link, label, tags, folder, status and creation date.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Code ID",
+            "x-ms-url-encoding": "single",
+            "x-ms-visibility": "important",
+            "description": "The id of a dynamic QR code you own.",
+            "x-ms-dynamic-values": {
+              "operationId": "ListDynamicCodes",
+              "value-collection": "codes",
+              "value-path": "id",
+              "value-title": "slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The code.",
+            "schema": {
+              "$ref": "#/definitions/DynamicCodeDetail"
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "UpdateDynamicCode",
+        "summary": "Update a dynamic QR code",
+        "description": "Changes a dynamic code you own. Send only the fields to change. Changing the destination re-points every printed copy of the code and needs a paid plan.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Code ID",
+            "x-ms-url-encoding": "single",
+            "x-ms-visibility": "important",
+            "description": "The id of a dynamic QR code you own.",
+            "x-ms-dynamic-values": {
+              "operationId": "ListDynamicCodes",
+              "value-collection": "codes",
+              "value-path": "id",
+              "value-title": "slug"
+            }
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "description": "The fields to change.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "destination": {
+                  "type": "string",
+                  "x-ms-summary": "Destination",
+                  "x-ms-visibility": "important",
+                  "description": "The new public http or https URL the code redirects to. Changing it needs a paid plan."
+                },
+                "label": {
+                  "type": "string",
+                  "x-ms-summary": "Label",
+                  "description": "A new dashboard label."
+                },
+                "slug": {
+                  "type": "string",
+                  "x-ms-summary": "Custom Slug",
+                  "x-ms-visibility": "advanced",
+                  "description": "A custom back half for the short link: 3 to 48 letters, numbers or hyphens."
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "x-ms-summary": "Tags",
+                  "x-ms-visibility": "advanced",
+                  "description": "Replaces the code's tags. At most 10."
+                },
+                "folder_id": {
+                  "type": "string",
+                  "x-ms-summary": "Folder ID",
+                  "x-ms-visibility": "advanced",
+                  "description": "The id of a folder to file the code under."
+                },
+                "theme": {
+                  "type": "string",
+                  "x-ms-summary": "Theme",
+                  "x-ms-visibility": "advanced",
+                  "description": "A saved theme id or name to restyle the code with."
+                },
+                "ios_destination": {
+                  "type": "string",
+                  "x-ms-summary": "iOS Destination",
+                  "x-ms-visibility": "advanced",
+                  "description": "Paid plans only. A URL that iOS scanners follow instead of the destination, for example an App Store page."
+                },
+                "android_destination": {
+                  "type": "string",
+                  "x-ms-summary": "Android Destination",
+                  "x-ms-visibility": "advanced",
+                  "description": "Paid plans only. A URL that Android scanners follow instead of the destination, for example a Google Play page."
+                },
+                "pause_until": {
+                  "type": "string",
+                  "format": "date-time",
+                  "x-ms-summary": "Pause Until",
+                  "x-ms-visibility": "advanced",
+                  "description": "A future ISO 8601 timestamp. The code shows its inactive page until then and resumes by itself. Active codes only."
+                },
+                "lock_type": {
+                  "type": "string",
+                  "enum": [
+                    "pin",
+                    "password"
+                  ],
+                  "x-ms-summary": "Lock Type",
+                  "x-ms-visibility": "advanced",
+                  "description": "Pro and Business plans only. Which unlock input scanners see: pin or password."
+                },
+                "pin": {
+                  "type": "string",
+                  "x-ms-summary": "PIN",
+                  "x-ms-visibility": "advanced",
+                  "description": "Pro and Business plans only. A 4 digit PIN scanners must enter before the code redirects."
+                },
+                "password": {
+                  "type": "string",
+                  "x-ms-summary": "Password",
+                  "x-ms-visibility": "advanced",
+                  "description": "Pro and Business plans only. A password of at least 4 characters scanners must enter before the code redirects."
+                },
+                "lock_hint": {
+                  "type": "string",
+                  "x-ms-summary": "Lock Hint",
+                  "x-ms-visibility": "advanced",
+                  "description": "An optional hint on the unlock page, up to 60 characters."
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated.",
+            "schema": {
+              "$ref": "#/definitions/DynamicCodeUpdated"
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "DeleteDynamicCode",
+        "summary": "Delete a dynamic QR code",
+        "description": "Permanently deletes a dynamic code you own. Printed copies of the code stop redirecting.",
+        "x-ms-visibility": "advanced",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Code ID",
+            "x-ms-url-encoding": "single",
+            "x-ms-visibility": "important",
+            "description": "The id of a dynamic QR code you own.",
+            "x-ms-dynamic-values": {
+              "operationId": "ListDynamicCodes",
+              "value-collection": "codes",
+              "value-path": "id",
+              "value-title": "slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted.",
+            "schema": {
+              "$ref": "#/definitions/Deleted"
+            }
+          }
+        }
+      }
+    },
+    "/dynamic/{id}/scans": {
+      "get": {
+        "operationId": "GetDynamicCodeScans",
+        "summary": "Get scan analytics for a dynamic QR code",
+        "description": "Returns scan totals and daily, country, device and referrer breakdowns for a dynamic code you own. The window is clamped to your plan, and device and referrer breakdowns need a plan with detailed analytics.",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Code ID",
+            "x-ms-url-encoding": "single",
+            "x-ms-visibility": "important",
+            "description": "The id of a dynamic QR code you own.",
+            "x-ms-dynamic-values": {
+              "operationId": "ListDynamicCodes",
+              "value-collection": "codes",
+              "value-path": "id",
+              "value-title": "slug"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 365,
+            "default": 30,
+            "x-ms-summary": "Days",
+            "x-ms-visibility": "advanced",
+            "description": "The number of days to break down, from 1 to 365. The default is 30."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scan summary.",
+            "schema": {
+              "$ref": "#/definitions/Scans"
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Account": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "Account ID",
+          "description": "The id of the account that owns the API key."
+        },
+        "email": {
+          "type": "string",
+          "x-ms-summary": "Email",
+          "description": "The account email address."
+        },
+        "name": {
+          "type": "string",
+          "x-ms-summary": "Name",
+          "description": "The account name, or null when none is set."
+        },
+        "created_at": {
+          "type": "string",
+          "x-ms-summary": "Created At",
+          "description": "When the account was created, as an ISO 8601 timestamp.",
+          "format": "date-time"
+        },
+        "plan": {
+          "type": "string",
+          "x-ms-summary": "Plan",
+          "description": "The plan the account resolves to: free, pro or business."
+        },
+        "enforced": {
+          "type": "boolean",
+          "x-ms-summary": "Limits Enforced",
+          "description": "True when plan limits are enforced."
+        },
+        "limits": {
+          "type": "object",
+          "x-ms-summary": "Limits",
+          "description": "The limits of the current plan.",
+          "properties": {
+            "dynamic_codes": {
+              "type": "integer",
+              "x-ms-summary": "Dynamic Code Limit",
+              "description": "The maximum number of active dynamic codes, or null for unlimited.",
+              "format": "int32"
+            },
+            "scan_analytics_days": {
+              "type": "integer",
+              "x-ms-summary": "Analytics Days",
+              "description": "How many days of scan history the plan includes, or null for unlimited.",
+              "format": "int32"
+            },
+            "detailed_analytics": {
+              "type": "boolean",
+              "x-ms-summary": "Detailed Analytics",
+              "description": "True when device and referrer breakdowns are included in scan analytics."
+            }
+          }
+        },
+        "usage": {
+          "type": "object",
+          "x-ms-summary": "Usage",
+          "description": "Current usage against the plan limits.",
+          "properties": {
+            "active_dynamic": {
+              "type": "integer",
+              "x-ms-summary": "Active Dynamic Codes",
+              "description": "The number of active dynamic codes.",
+              "format": "int32"
+            }
+          }
+        },
+        "features": {
+          "type": "object",
+          "x-ms-summary": "Features",
+          "description": "Features available on the current plan.",
+          "properties": {
+            "protection": {
+              "type": "boolean",
+              "x-ms-summary": "Protection",
+              "description": "True when PIN and password protected codes are available."
+            },
+            "aliases": {
+              "type": "boolean",
+              "x-ms-summary": "Aliases",
+              "description": "True when link aliases are available."
+            },
+            "api": {
+              "type": "boolean",
+              "x-ms-summary": "API Access",
+              "description": "True when API access is available. This is true on every plan."
+            }
+          }
+        }
+      }
+    },
+    "StaticCode": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "Code ID",
+          "description": "The id of the saved static code."
+        },
+        "type": {
+          "type": "string",
+          "x-ms-summary": "Type",
+          "description": "The payload type."
+        },
+        "payload": {
+          "type": "string",
+          "x-ms-summary": "Payload",
+          "description": "The encoded payload string. Pass it as the data of Generate a QR code image to render it."
+        },
+        "label": {
+          "type": "string",
+          "x-ms-summary": "Label",
+          "description": "The dashboard label, or null when none is set."
+        },
+        "next": {
+          "type": "string",
+          "x-ms-summary": "Next Step",
+          "description": "A hint showing how to render the payload as an image."
+        }
+      }
+    },
+    "DynamicCode": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "Code ID",
+          "description": "The id of the code."
+        },
+        "slug": {
+          "type": "string",
+          "x-ms-summary": "Slug",
+          "description": "The back half of the short link, after oqr.to/."
+        },
+        "short_url": {
+          "type": "string",
+          "x-ms-summary": "Short URL",
+          "description": "The oqr.to short link. Encode this in the QR image you print."
+        },
+        "destination": {
+          "type": "string",
+          "x-ms-summary": "Destination",
+          "description": "The URL the code redirects to."
+        }
+      }
+    },
+    "DynamicCodeListItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "Code ID",
+          "description": "The id of the code."
+        },
+        "slug": {
+          "type": "string",
+          "x-ms-summary": "Slug",
+          "description": "The back half of the short link, after oqr.to/."
+        },
+        "short_url": {
+          "type": "string",
+          "x-ms-summary": "Short URL",
+          "description": "The oqr.to short link. Encode this in the QR image you print."
+        },
+        "destination": {
+          "type": "string",
+          "x-ms-summary": "Destination",
+          "description": "The URL the code redirects to."
+        },
+        "label": {
+          "type": "string",
+          "x-ms-summary": "Label",
+          "description": "The dashboard label, or null when none is set."
+        },
+        "status": {
+          "type": "string",
+          "x-ms-summary": "Status",
+          "description": "The code status, for example active or paused."
+        },
+        "created_at": {
+          "type": "string",
+          "x-ms-summary": "Created At",
+          "description": "When the code was created, as an ISO 8601 timestamp.",
+          "format": "date-time"
+        }
+      }
+    },
+    "DynamicCodeList": {
+      "type": "object",
+      "properties": {
+        "codes": {
+          "type": "array",
+          "x-ms-summary": "Codes",
+          "description": "The dynamic codes on this page.",
+          "items": {
+            "$ref": "#/definitions/DynamicCodeListItem"
+          }
+        },
+        "next_cursor": {
+          "type": "string",
+          "x-ms-summary": "Next Cursor",
+          "description": "Pass this as Cursor to fetch the next page. It is null on the last page."
+        }
+      }
+    },
+    "DynamicCodeDetail": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "Code ID",
+          "description": "The id of the code."
+        },
+        "slug": {
+          "type": "string",
+          "x-ms-summary": "Slug",
+          "description": "The back half of the short link, after oqr.to/."
+        },
+        "short_url": {
+          "type": "string",
+          "x-ms-summary": "Short URL",
+          "description": "The oqr.to short link. Encode this in the QR image you print."
+        },
+        "destination": {
+          "type": "string",
+          "x-ms-summary": "Destination",
+          "description": "The URL the code redirects to."
+        },
+        "label": {
+          "type": "string",
+          "x-ms-summary": "Label",
+          "description": "The dashboard label, or null when none is set."
+        },
+        "type": {
+          "type": "string",
+          "x-ms-summary": "Type",
+          "description": "The payload type, url for dynamic codes."
+        },
+        "dynamic": {
+          "type": "boolean",
+          "x-ms-summary": "Dynamic",
+          "description": "True for dynamic codes."
+        },
+        "status": {
+          "type": "string",
+          "x-ms-summary": "Status",
+          "description": "The code status, for example active or paused."
+        },
+        "tags": {
+          "type": "array",
+          "x-ms-summary": "Tags",
+          "description": "The tags on the code.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "folder_id": {
+          "type": "string",
+          "x-ms-summary": "Folder ID",
+          "description": "The id of the folder the code is filed under, or null."
+        },
+        "created_at": {
+          "type": "string",
+          "x-ms-summary": "Created At",
+          "description": "When the code was created, as an ISO 8601 timestamp.",
+          "format": "date-time"
+        }
+      }
+    },
+    "DynamicCodeUpdated": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "Code ID",
+          "description": "The id of the code."
+        },
+        "slug": {
+          "type": "string",
+          "x-ms-summary": "Slug",
+          "description": "The back half of the short link, after oqr.to/."
+        },
+        "short_url": {
+          "type": "string",
+          "x-ms-summary": "Short URL",
+          "description": "The oqr.to short link. Encode this in the QR image you print."
+        },
+        "destination": {
+          "type": "string",
+          "x-ms-summary": "Destination",
+          "description": "The URL the code redirects to."
+        },
+        "label": {
+          "type": "string",
+          "x-ms-summary": "Label",
+          "description": "The dashboard label, or null when none is set."
+        }
+      }
+    },
+    "BulkCreated": {
+      "type": "object",
+      "properties": {
+        "created": {
+          "type": "array",
+          "x-ms-summary": "Created Codes",
+          "description": "The codes that were created, in request order.",
+          "items": {
+            "$ref": "#/definitions/DynamicCodeUpdated"
+          }
+        }
+      }
+    },
+    "Deleted": {
+      "type": "object",
+      "properties": {
+        "deleted": {
+          "type": "boolean",
+          "x-ms-summary": "Deleted",
+          "description": "True when the code was deleted."
+        }
+      }
+    },
+    "Scans": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "Code ID",
+          "description": "The id of the code."
+        },
+        "slug": {
+          "type": "string",
+          "x-ms-summary": "Slug",
+          "description": "The back half of the short link, after oqr.to/."
+        },
+        "short_url": {
+          "type": "string",
+          "x-ms-summary": "Short URL",
+          "description": "The oqr.to short link. Encode this in the QR image you print."
+        },
+        "destination": {
+          "type": "string",
+          "x-ms-summary": "Destination",
+          "description": "The URL the code redirects to."
+        },
+        "scans": {
+          "type": "object",
+          "x-ms-summary": "Scan Summary",
+          "description": "Lifetime scan counts.",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "x-ms-summary": "Total Scans",
+              "description": "All scans since the code was created.",
+              "format": "int32"
+            },
+            "last7": {
+              "type": "integer",
+              "x-ms-summary": "Scans Last 7 Days",
+              "description": "Scans in the last 7 days.",
+              "format": "int32"
+            },
+            "topCountry": {
+              "type": "string",
+              "x-ms-summary": "Top Country",
+              "description": "The country with the most scans, or null."
+            },
+            "topDevice": {
+              "type": "string",
+              "x-ms-summary": "Top Device",
+              "description": "The device class with the most scans, or null."
+            }
+          }
+        },
+        "analytics": {
+          "type": "object",
+          "x-ms-summary": "Analytics",
+          "description": "Breakdowns over the requested window, clamped to the plan's analytics window.",
+          "properties": {
+            "days_window": {
+              "type": "integer",
+              "x-ms-summary": "Days In Window",
+              "description": "The number of days the breakdowns cover after plan clamping.",
+              "format": "int32"
+            },
+            "total": {
+              "type": "integer",
+              "x-ms-summary": "Total Scans",
+              "description": "All scans since the code was created.",
+              "format": "int32"
+            },
+            "window_total": {
+              "type": "integer",
+              "x-ms-summary": "Scans In Window",
+              "description": "Scans inside the window.",
+              "format": "int32"
+            },
+            "daily": {
+              "type": "array",
+              "x-ms-summary": "Daily Scans",
+              "description": "Scan counts per day inside the window.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "day": {
+                    "type": "string",
+                    "x-ms-summary": "Day",
+                    "description": "The date, as YYYY-MM-DD."
+                  },
+                  "n": {
+                    "type": "integer",
+                    "x-ms-summary": "Scans",
+                    "description": "Scans on that day.",
+                    "format": "int32"
+                  }
+                }
+              }
+            },
+            "by_country": {
+              "type": "array",
+              "x-ms-summary": "Scans By Country",
+              "description": "Scan counts per country. Countries below five scans are not named.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "x-ms-summary": "Value",
+                    "description": "The dimension value, for example a country code."
+                  },
+                  "n": {
+                    "type": "integer",
+                    "x-ms-summary": "Scans",
+                    "description": "The number of scans with this value.",
+                    "format": "int32"
+                  }
+                }
+              }
+            },
+            "by_device": {
+              "type": "array",
+              "x-ms-summary": "Scans By Device",
+              "description": "Scan counts per device class. Included on plans with detailed analytics only.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "x-ms-summary": "Value",
+                    "description": "The dimension value, for example a country code."
+                  },
+                  "n": {
+                    "type": "integer",
+                    "x-ms-summary": "Scans",
+                    "description": "The number of scans with this value.",
+                    "format": "int32"
+                  }
+                }
+              }
+            },
+            "by_referrer": {
+              "type": "array",
+              "x-ms-summary": "Scans By Referrer",
+              "description": "Scan counts per referring site. Included on plans with detailed analytics only.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "x-ms-summary": "Value",
+                    "description": "The dimension value, for example a country code."
+                  },
+                  "n": {
+                    "type": "integer",
+                    "x-ms-summary": "Scans",
+                    "description": "The number of scans with this value.",
+                    "format": "int32"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "parameters": {},
+  "responses": {},
+  "securityDefinitions": {
+    "API Key": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "Authorization"
+    }
+  },
+  "security": [
+    {
+      "API Key": []
+    }
+  ],
+  "tags": [],
+  "x-ms-connector-metadata": [
+    {
+      "propertyName": "Website",
+      "propertyValue": "https://openqr.uk"
+    },
+    {
+      "propertyName": "Privacy policy",
+      "propertyValue": "https://openqr.uk/privacy"
+    },
+    {
+      "propertyName": "Categories",
+      "propertyValue": "Marketing;Productivity"
+    }
+  ]
+}
